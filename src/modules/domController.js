@@ -1,5 +1,5 @@
 import { defaultProject, createProject, projects, displayProjects } from './project.js';
-import { newTodo, displayTodos, markComplete } from './todoManager.js';
+import { newTodo, displayTodos, markComplete, deleteTodo } from './todoManager.js';
 
 export function displayDefaultProject(){
     const projectList=document.querySelector('.project-list');
@@ -14,7 +14,7 @@ export function displayDefaultProject(){
 
 export function displayProjectTasks(project){
     const right=document.getElementById('right');
-    // right.innerHTML='';
+    right.innerHTML='';
     const actionsHeading=document.createElement('div');
     actionsHeading.classList.add('actionsHeading');
     actionsHeading.textContent=`Actions for Project ${project.name}`;
@@ -47,20 +47,20 @@ export function displayProjectTasks(project){
     });
 }
 
-export function renderTodoList(project){
+function renderTodoList(project){
     const leftContainer=document.getElementById('left');
     leftContainer.innerHTML='';
 
     const todoListContainer=document.createElement('div');
     todoListContainer.classList.add('todo-list');
     project.todos.forEach(todo => {
-        const todoItem=createTodoElement(todo);
+        const todoItem=createTodoElement(todo, project);
         todoListContainer.appendChild(todoItem);//creating HTML for multiple tasks
     });
     leftContainer.appendChild(todoListContainer);
 }
 
-function createTodoElement(todo) {//creating HTML for one task
+function createTodoElement(todo, project) {//creating HTML for one task
     const todoDiv = document.createElement('div');
     todoDiv.classList.add('todo-item');
     
@@ -73,7 +73,12 @@ function createTodoElement(todo) {//creating HTML for one task
         <p>Due: ${todo.dueDate}</p>
         <span class="priority">Priority: ${todo.priority}</span>
         <span class="status">${todo.status}</span>
+        <button class="delete-todo-btn">Delete</button>
     `;
-    
+    const deleteButton=todoDiv.querySelector('.delete-todo-btn');
+    deleteButton.addEventListener("click", ()=>{
+        deleteTodo(project.id, todo.title);
+        renderTodoList(project);
+    })
     return todoDiv;
 }
