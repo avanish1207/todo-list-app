@@ -14,6 +14,7 @@ export function displayDefaultProject(){
 
 export function displayProjectTasks(project){
     const right=document.getElementById('right');
+    // right.innerHTML='';
     const actionsHeading=document.createElement('div');
     actionsHeading.classList.add('actionsHeading');
     actionsHeading.textContent=`Actions for Project ${project.name}`;
@@ -38,9 +39,41 @@ export function displayProjectTasks(project){
         const dueDate = document.getElementById('dueDate').value;
         const priority = document.getElementById('priority').value;
         const status = document.getElementById('status').value;
-        //continue from here
         newTodo(project.id, title, description, dueDate, priority, status);
         dialog.close();
         document.querySelector('form').reset();
+        displayTodos(defaultProject.id);//console output test
+        renderTodoList(project);
     });
+}
+
+export function renderTodoList(project){
+    const leftContainer=document.getElementById('left');
+    leftContainer.innerHTML='';
+
+    const todoListContainer=document.createElement('div');
+    todoListContainer.classList.add('todo-list');
+    project.todos.forEach(todo => {
+        const todoItem=createTodoElement(todo);
+        todoListContainer.appendChild(todoItem);//creating HTML for multiple tasks
+    });
+    leftContainer.appendChild(todoListContainer);
+}
+
+function createTodoElement(todo) {//creating HTML for one task
+    const todoDiv = document.createElement('div');
+    todoDiv.classList.add('todo-item');
+    
+    // Add priority class for styling
+    todoDiv.classList.add(`priority-${todo.priority}`);
+    
+    // Basic structure - (i might modify later)
+    todoDiv.innerHTML = `
+        <h3>${todo.title}</h3>
+        <p>Due: ${todo.dueDate}</p>
+        <span class="priority">Priority: ${todo.priority}</span>
+        <span class="status">${todo.status}</span>
+    `;
+    
+    return todoDiv;
 }
