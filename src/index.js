@@ -13,3 +13,6 @@ displayProjects();
 
 const testTodo = createTodo('Test task', 'This is a test', new Date(), 'high', 'incomplete');
 console.log('Created todo:', testTodo);
+
+defaultProject.todos.push(testTodo);
+console.log(defaultProject);
