@@ -1,5 +1,7 @@
 import './styles/style.css';
-import { initializeApp } from './modules/domController.js';
+import { initApp } from './modules/domController.js';
 
-console.log('Todo List App initialized!');
-initializeApp();
+document.addEventListener('DOMContentLoaded', () => {
+    console.log('🚀 Project Manager App initialized!');
+    initApp();
+});

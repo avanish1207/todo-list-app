@@ -1,35 +1,53 @@
-// Array to store all projects
+// Global projects array
 export let projects = [];
 
-// Create default project
+// Default project
 const defaultProject = {
+    id: 'default',
     name: 'My Tasks',
-    id: 'default-project',
     todos: []
 };
-projects.push(defaultProject);
 
+projects.push(defaultProject);
 export { defaultProject };
 
+// Create new project
 export function createProject(name) {
-    const newProject = {
-        name: name,
-        id: crypto.randomUUID(),
+    const project = {
+        id: generateId(),
+        name: name.trim(),
         todos: []
     };
-    projects.push(newProject);
-    return newProject;
+    
+    projects.push(project);
+    return project;
 }
 
+// Find project by ID
 export function findProject(projectId) {
     return projects.find(project => project.id === projectId);
 }
 
+// Delete project
 export function deleteProject(projectId) {
-    const projectIndex = projects.findIndex(project => project.id === projectId);
-    if (projectIndex !== -1) {
-        projects.splice(projectIndex, 1);
+    if (projectId === 'default') {
+        return false; // Cannot delete default project
+    }
+    
+    const index = projects.findIndex(project => project.id === projectId);
+    if (index !== -1) {
+        projects.splice(index, 1);
         return true;
     }
     return false;
+}
+
+// Get all projects except current one (for moving tasks)
+export function getOtherProjects(currentProjectId) {
+    return projects.filter(project => project.id !== currentProjectId);
+}
+
+// Utility function to generate unique IDs
+function generateId() {
+    return Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
 }

@@ -1,227 +1,301 @@
-import { defaultProject, createProject, projects } from './project.js';
-import { newTodo, deleteTodo, sortTodos } from './todoManager.js';
+import { projects, defaultProject, createProject, deleteProject, getOtherProjects } from './project.js';
+import { createTask, deleteTask, moveTask, sortTasks } from './todoManager.js';
 
 let currentProject = defaultProject;
 
-// Initialize the app
-export function initializeApp() {
-    setupProjectCreation();
-    displayProject(defaultProject);
-    setupDefaultProjectClick();
+// Initialize the application
+export function initApp() {
+    setupEventListeners();
+    renderProjects();
+    selectProject(defaultProject);
 }
 
-// Set up default project click handler
-function setupDefaultProjectClick() {
-    const defaultProjDiv = document.querySelector('.defaultProj');
-    defaultProjDiv.addEventListener('click', () => {
-        displayProject(defaultProject);
-    });
-}
-
-// Set up project creation functionality
-function setupProjectCreation() {
-    const addProjectBtn = document.getElementById('add-project');
-    const newProjDialog = document.getElementById('newProj');
-    const newProjCancelBtn = document.getElementById('newProjCancel');
-    const newProjBtn = document.getElementById('newProjBtn');
-
+// Set up all event listeners
+function setupEventListeners() {
+    // Project creation
+    const addProjectBtn = document.getElementById('add-project-btn');
+    const projectDialog = document.getElementById('project-dialog');
+    const projectForm = projectDialog.querySelector('form');
+    
     addProjectBtn.addEventListener('click', () => {
-        newProjDialog.showModal();
-    });
-
-    newProjCancelBtn.addEventListener('click', () => {
-        newProjDialog.close();
-    });
-
-    newProjBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const name = document.getElementById('projName').value.trim();
-        
-        if (name) {
-            const newProject = createProject(name);
-            addProjectToSidebar(newProject);
-            displayProject(newProject);
-            
-            newProjDialog.close();
-            document.querySelector('#newProj form').reset();
-        }
-    });
-}
-
-// Add new project to sidebar
-function addProjectToSidebar(project) {
-    const projectList = document.querySelector('.project-list');
-    const projectDiv = document.createElement('div');
-    projectDiv.classList.add('project-item');
-    projectDiv.textContent = project.name;
-    
-    projectDiv.addEventListener('click', () => {
-        displayProject(project);
+        projectDialog.showModal();
     });
     
-    projectList.appendChild(projectDiv);
-}
-
-// Main function to display a project
-export function displayProject(project) {
-    currentProject = project;
-    clearContent();
-    setupRightPanel(project);
-    renderTodos(project);
-}
-
-// Clear all content areas
-function clearContent() {
-    document.getElementById('left').innerHTML = '';
-    document.getElementById('right').innerHTML = '';
-}
-
-// Set up the right panel with controls
-function setupRightPanel(project) {
-    const right = document.getElementById('right');
+    projectForm.addEventListener('submit', handleProjectSubmit);
     
-    // Project heading
-    const heading = document.createElement('div');
-    heading.classList.add('actions-heading');
-    heading.textContent = `Actions for ${project.name}`;
-    right.appendChild(heading);
+    // Task creation
+    const addTaskBtn = document.getElementById('add-task-btn');
+    const taskDialog = document.getElementById('task-dialog');
+    const taskForm = taskDialog.querySelector('form');
     
-    // Add task button
-    const addTaskBtn = document.createElement('button');
-    addTaskBtn.textContent = 'Add New Task';
-    addTaskBtn.addEventListener('click', () => openTodoDialog());
-    right.appendChild(addTaskBtn);
-    
-    // Sort dropdown
-    createSortDropdown(project);
-    
-    // Set up todo dialog for this project
-    setupTodoDialog(project);
-}
-
-// Create sorting dropdown
-function createSortDropdown(project) {
-    const right = document.getElementById('right');
-    const sortContainer = document.createElement('div');
-    sortContainer.classList.add('sort-container');
-    
-    const sortDropdown = document.createElement('select');
-    sortDropdown.innerHTML = `
-        <option value="">Sort by...</option>
-        <option value="title">Name</option>
-        <option value="dueDate">Date</option>
-        <option value="priority">Priority</option>
-        <option value="status">Status</option>
-    `;
-    
-    sortDropdown.addEventListener('change', (e) => {
-        const sortBy = e.target.value;
-        if (sortBy === '') {
-            renderTodos(project);
-        } else {
-            const sortedTodos = sortTodos(project.id, sortBy, 'asc');
-            renderSortedTodos(project, sortedTodos);
-        }
+    addTaskBtn.addEventListener('click', () => {
+        taskDialog.showModal();
     });
     
-    sortContainer.appendChild(sortDropdown);
-    right.appendChild(sortContainer);
-}
-
-// Open todo dialog
-function openTodoDialog() {
-    const dialog = document.getElementById('todoDialog');
-    dialog.showModal();
-}
-
-// Set up todo dialog functionality
-function setupTodoDialog(project) {
-    const dialog = document.getElementById('todoDialog');
-    const cancelBtn = document.getElementById('cancelBtn');
-    const newButton = document.getElementById('newButton');
-    const form = dialog.querySelector('form');
+    taskForm.addEventListener('submit', handleTaskSubmit);
     
-    // Remove existing listeners to prevent duplicates
-    const newCancelBtn = cancelBtn.cloneNode(true);
-    const newSubmitBtn = newButton.cloneNode(true);
-    cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
-    newButton.parentNode.replaceChild(newSubmitBtn, newButton);
+    // Task moving
+    const moveTaskDialog = document.getElementById('move-task-dialog');
+    const moveTaskForm = moveTaskDialog.querySelector('form');
+    moveTaskForm.addEventListener('submit', handleMoveTaskSubmit);
     
-    // Add fresh event listeners
-    newCancelBtn.addEventListener('click', () => {
-        dialog.close();
-        form.reset();
-    });
+    // Sorting
+    const sortSelect = document.getElementById('sort-select');
+    sortSelect.addEventListener('change', handleSort);
     
-    newSubmitBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        
-        const title = document.getElementById('title').value.trim();
-        const description = document.getElementById('description').value.trim();
-        const dueDate = document.getElementById('dueDate').value;
-        const priority = document.getElementById('priority').value;
-        const status = document.getElementById('status').value;
-        
-        if (title && dueDate && priority && status) {
-            newTodo(project.id, title, description, dueDate, priority, status);
+    // Cancel buttons
+    document.querySelectorAll('.cancel-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const dialog = e.target.closest('.dialog');
             dialog.close();
-            form.reset();
-            renderTodos(project);
-        }
+            dialog.querySelector('form').reset();
+        });
     });
 }
 
-// Render todos for current project
-function renderTodos(project) {
-    const left = document.getElementById('left');
-    left.innerHTML = '';
+// Handle project form submission
+function handleProjectSubmit(e) {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const name = formData.get('project-name-input') || document.getElementById('project-name-input').value;
     
-    if (project.todos.length === 0) {
-        left.innerHTML = '<p>No tasks yet. Add your first task!</p>';
+    if (name.trim()) {
+        const project = createProject(name);
+        renderProjects();
+        selectProject(project);
+        
+        e.target.closest('.dialog').close();
+        e.target.reset();
+    }
+}
+
+// Handle task form submission
+function handleTaskSubmit(e) {
+    e.preventDefault();
+    const form = e.target;
+    
+    const taskData = {
+        title: document.getElementById('task-title-input').value,
+        description: document.getElementById('task-description-input').value,
+        dueDate: document.getElementById('task-date-input').value,
+        priority: document.getElementById('task-priority-input').value,
+        status: document.getElementById('task-status-input').value
+    };
+    
+    if (taskData.title.trim() && taskData.dueDate) {
+        createTask(currentProject.id, taskData);
+        renderTasks();
+        
+        form.closest('.dialog').close();
+        form.reset();
+    }
+}
+
+// Handle move task form submission
+function handleMoveTaskSubmit(e) {
+    e.preventDefault();
+    const form = e.target;
+    const targetProjectId = document.getElementById('target-project-select').value;
+    const taskId = form.dataset.taskId;
+    
+    if (targetProjectId && taskId) {
+        moveTask(currentProject.id, targetProjectId, taskId);
+        renderTasks();
+        
+        form.closest('.dialog').close();
+    }
+}
+
+// Handle sorting
+function handleSort(e) {
+    const sortBy = e.target.value;
+    if (sortBy) {
+        const sortedTasks = sortTasks(currentProject.id, sortBy);
+        renderTasks(sortedTasks);
+    } else {
+        renderTasks();
+    }
+}
+
+// Render projects in sidebar
+function renderProjects() {
+    const projectList = document.querySelector('.project-list');
+    projectList.innerHTML = '';
+    
+    projects.forEach(project => {
+        const projectElement = document.createElement('div');
+        projectElement.className = 'project-item';
+        projectElement.dataset.projectId = project.id;
+        
+        if (project.id === currentProject.id) {
+            projectElement.classList.add('active');
+        }
+        
+        projectElement.innerHTML = `
+            <span class="project-name">${getProjectIcon(project)} ${project.name}</span>
+            ${project.id !== 'default' ? `
+                <div class="project-actions">
+                    <button class="delete-project-btn" data-project-id="${project.id}">×</button>
+                </div>
+            ` : ''}
+        `;
+        
+        // Project click handler
+        projectElement.addEventListener('click', (e) => {
+            if (!e.target.classList.contains('delete-project-btn')) {
+                selectProject(project);
+            }
+        });
+        
+        // Delete project handler
+        const deleteBtn = projectElement.querySelector('.delete-project-btn');
+        if (deleteBtn) {
+            deleteBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                handleDeleteProject(project.id);
+            });
+        }
+        
+        projectList.appendChild(projectElement);
+    });
+}
+
+// Select and display a project
+function selectProject(project) {
+    currentProject = project;
+    
+    // Update active state in sidebar
+    document.querySelectorAll('.project-item').forEach(item => {
+        item.classList.remove('active');
+    });
+    document.querySelector(`[data-project-id="${project.id}"]`).classList.add('active');
+    
+    // Update project title
+    document.getElementById('project-title').textContent = project.name;
+    
+    // Reset sort dropdown
+    document.getElementById('sort-select').value = '';
+    
+    // Render tasks
+    renderTasks();
+}
+
+// Handle project deletion
+function handleDeleteProject(projectId) {
+    const project = projects.find(p => p.id === projectId);
+    if (!project) return;
+    
+    const confirmMessage = `Are you sure you want to delete "${project.name}"?\n\nThis will permanently delete all ${project.todos.length} tasks in this project.`;
+    
+    if (confirm(confirmMessage)) {
+        if (deleteProject(projectId)) {
+            // If we're deleting the current project, switch to default
+            if (currentProject.id === projectId) {
+                selectProject(defaultProject);
+            }
+            renderProjects();
+        }
+    }
+}
+
+// Render tasks
+function renderTasks(tasks = null) {
+    const container = document.getElementById('task-container');
+    const tasksToRender = tasks || currentProject.todos;
+    
+    if (tasksToRender.length === 0) {
+        container.innerHTML = '<p class="empty-state">No tasks yet. Add your first task to get started!</p>';
         return;
     }
     
-    project.todos.forEach(todo => {
-        const todoElement = createTodoElement(todo, project);
-        left.appendChild(todoElement);
+    container.innerHTML = '';
+    
+    tasksToRender.forEach(task => {
+        const taskElement = document.createElement('div');
+        taskElement.className = `task-item priority-${task.priority}`;
+        
+        taskElement.innerHTML = `
+            <div class="task-header">
+                <h3 class="task-title">${task.title}</h3>
+                <span class="task-status ${task.status}">${task.status}</span>
+            </div>
+            
+            ${task.description ? `<p class="task-description">${task.description}</p>` : ''}
+            
+            <div class="task-meta">
+                <div class="task-date">
+                    📅 ${formatDate(task.dueDate)}
+                </div>
+                <span class="task-priority ${task.priority}">${task.priority}</span>
+            </div>
+            
+            <div class="task-actions">
+                <button class="task-action-btn move-task-btn" data-task-id="${task.id}">
+                    Move
+                </button>
+                <button class="task-action-btn delete-task-btn" data-task-id="${task.id}">
+                    Delete
+                </button>
+            </div>
+        `;
+        
+        // Task action handlers
+        const moveBtn = taskElement.querySelector('.move-task-btn');
+        const deleteBtn = taskElement.querySelector('.delete-task-btn');
+        
+        moveBtn.addEventListener('click', () => handleMoveTask(task));
+        deleteBtn.addEventListener('click', () => handleDeleteTask(task.id));
+        
+        container.appendChild(taskElement);
     });
 }
 
-// Render sorted todos
-function renderSortedTodos(project, sortedTodos) {
-    const left = document.getElementById('left');
-    left.innerHTML = '';
+// Handle move task
+function handleMoveTask(task) {
+    const dialog = document.getElementById('move-task-dialog');
+    const form = dialog.querySelector('form');
+    const select = document.getElementById('target-project-select');
+    const info = document.getElementById('move-task-info');
     
-    if (sortedTodos.length === 0) {
-        left.innerHTML = '<p>No tasks yet. Add your first task!</p>';
-        return;
+    // Update dialog content
+    info.textContent = `Move "${task.title}" to:`;
+    form.dataset.taskId = task.id;
+    
+    // Populate project options
+    select.innerHTML = '';
+    getOtherProjects(currentProject.id).forEach(project => {
+        const option = document.createElement('option');
+        option.value = project.id;
+        option.textContent = project.name;
+        select.appendChild(option);
+    });
+    
+    if (select.children.length > 0) {
+        dialog.showModal();
+    } else {
+        alert('No other projects available. Create a new project first.');
     }
-    
-    sortedTodos.forEach(todo => {
-        const todoElement = createTodoElement(todo, project);
-        left.appendChild(todoElement);
-    });
 }
 
-// Create individual todo element
-function createTodoElement(todo, project) {
-    const todoDiv = document.createElement('div');
-    todoDiv.classList.add('todo-item', `priority-${todo.priority}`);
-    
-    todoDiv.innerHTML = `
-        <h3>${todo.title}</h3>
-        <p>Due: ${todo.dueDate}</p>
-        <span class="priority">Priority: ${todo.priority}</span>
-        <span class="status">${todo.status}</span>
-        <button class="delete-btn">Delete</button>
-    `;
-    
-    const deleteBtn = todoDiv.querySelector('.delete-btn');
-    deleteBtn.addEventListener('click', () => {
-        if (deleteTodo(project.id, todo.title)) {
-            renderTodos(project);
+// Handle delete task
+function handleDeleteTask(taskId) {
+    if (confirm('Are you sure you want to delete this task?')) {
+        if (deleteTask(currentProject.id, taskId)) {
+            renderTasks();
         }
+    }
+}
+
+// Utility functions
+function getProjectIcon(project) {
+    return project.id === 'default' ? '📝' : '📁';
+}
+
+function formatDate(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
     });
-    
-    return todoDiv;
 }

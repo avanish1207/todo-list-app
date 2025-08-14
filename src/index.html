@@ -3,65 +3,122 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Todo List App</title>
+    <title>Project Manager - Todo List App</title>
 </head>
 <body>
-    <main>
-        <div id="sidebar">
-            <dialog id="newProj">
-                <form method="dialog">
-                    <h2>Enter Project Name</h2>
-                    <label for="projName">Name:</label>
-                    <input type="text" id="projName" name="projName" required>
-                    <div>
-                        <button type="submit" id="newProjBtn">Create Project</button>
-                        <button type="button" id="newProjCancel">Cancel</button>
-                    </div>
-                </form>
-            </dialog>
-            <div class="new-project">
-                <button id="add-project">Add Project</button>
-            </div>
-            <div class="project-list">
-                <div class="defaultProj">My Tasks</div>
-            </div>
-        </div>
+    <div id="app">
+        <header>
+            <h1>📋 Project Manager</h1>
+        </header>
         
-        <div id="content">
-            <div id="left"></div>
-            <div id="right"></div>
-        </div>
-    </main>
+        <main class="main-container">
+            <!-- Sidebar for Projects -->
+            <aside id="sidebar">
+                <div class="sidebar-header">
+                    <h2>Projects</h2>
+                    <button id="add-project-btn" class="btn btn-primary">+ New Project</button>
+                </div>
+                
+                <div class="project-list">
+                    <div class="project-item active" data-project-id="default">
+                        <span class="project-name">📝 My Tasks</span>
+                    </div>
+                </div>
+            </aside>
+            
+            <!-- Main Content Area -->
+            <div id="content">
+                <div id="content-header">
+                    <h2 id="project-title">My Tasks</h2>
+                    <button id="add-task-btn" class="btn btn-secondary">+ Add Task</button>
+                </div>
+                
+                <div id="controls">
+                    <select id="sort-select" class="sort-dropdown">
+                        <option value="">Sort by...</option>
+                        <option value="title">Name</option>
+                        <option value="dueDate">Due Date</option>
+                        <option value="priority">Priority</option>
+                        <option value="status">Status</option>
+                    </select>
+                </div>
+                
+                <div id="task-container">
+                    <p class="empty-state">No tasks yet. Add your first task to get started!</p>
+                </div>
+            </div>
+        </main>
+    </div>
 
-    <!-- Global Todo Dialog -->
-    <dialog id="todoDialog">
-        <form method="dialog">
-            <h2>Add New Task</h2>
-            <label for="title">Title:</label>
-            <input type="text" id="title" name="title" required>
-            
-            <label for="description">Description:</label>
-            <textarea id="description" name="description"></textarea>
-            
-            <label for="dueDate">Due Date:</label>
-            <input type="date" id="dueDate" name="dueDate" required>
-            
-            <label for="priority">Priority:</label>
-            <select id="priority" name="priority" required>
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-            </select>
-            
-            <label for="status">Status:</label>
-            <select id="status" name="status" required>
-                <option value="incomplete">Incomplete</option>
-                <option value="completed">Completed</option>
-            </select>
-            
-            <div>
-                <button type="submit" id="newButton">Add Task</button>
-                <button type="button" id="cancelBtn">Cancel</button>
+    <!-- Project Creation Dialog -->
+    <dialog id="project-dialog" class="dialog">
+        <form class="dialog-form">
+            <h3>Create New Project</h3>
+            <div class="form-group">
+                <label for="project-name-input">Project Name:</label>
+                <input type="text" id="project-name-input" required>
+            </div>
+            <div class="dialog-buttons">
+                <button type="submit" class="btn btn-primary">Create Project</button>
+                <button type="button" class="btn btn-secondary cancel-btn">Cancel</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Task Creation/Edit Dialog -->
+    <dialog id="task-dialog" class="dialog">
+        <form class="dialog-form">
+            <h3 id="task-dialog-title">Add New Task</h3>
+            <div class="form-group">
+                <label for="task-title-input">Title:</label>
+                <input type="text" id="task-title-input" required>
+            </div>
+            <div class="form-group">
+                <label for="task-description-input">Description:</label>
+                <textarea id="task-description-input" rows="3"></textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="task-date-input">Due Date:</label>
+                    <input type="date" id="task-date-input" required>
+                </div>
+                <div class="form-group">
+                    <label for="task-priority-input">Priority:</label>
+                    <select id="task-priority-input" required>
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="task-status-input">Status:</label>
+                <select id="task-status-input" required>
+                    <option value="incomplete">Incomplete</option>
+                    <option value="completed">Completed</option>
+                </select>
+            </div>
+            <div class="dialog-buttons">
+                <button type="submit" class="btn btn-primary">Add Task</button>
+                <button type="button" class="btn btn-secondary cancel-btn">Cancel</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Move Task Dialog -->
+    <dialog id="move-task-dialog" class="dialog">
+        <form class="dialog-form">
+            <h3>Move Task</h3>
+            <p id="move-task-info"></p>
+            <div class="form-group">
+                <label for="target-project-select">Move to Project:</label>
+                <select id="target-project-select" required>
+                    <!-- Options populated dynamically -->
+                </select>
+            </div>
+            <div class="dialog-buttons">
+                <button type="submit" class="btn btn-primary">Move Task</button>
+                <button type="button" class="btn btn-secondary cancel-btn">Cancel</button>
             </div>
         </form>
     </dialog>
