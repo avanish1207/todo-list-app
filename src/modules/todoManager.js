@@ -99,31 +99,37 @@ export function sortTodos(projectId, sortBy, order = 'asc') {
         console.log("Project not found");
         return;
     }
-    
+
     const priorityOrder = { 'high': 3, 'medium': 2, 'low': 1 };
     const statusOrder = { 'incomplete': 1, 'completed': 2 };
     
     switch(sortBy) {
-        case 'date':
-            return order === 'asc' 
-                ? project.todos.sort((a, b) => a.dueDate - b.dueDate)
-                : project.todos.sort((a, b) => b.dueDate - a.dueDate);
-        case 'priority':
+        case 'dueDate':     // ← Change from 'date' to 'dueDate'
             return order === 'asc'
+                ? project.todos.sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
+                : project.todos.sort((a, b) => new Date(b.dueDate) - new Date(a.dueDate));
+        
+        case 'priority':
+            return order === 'desc'
                 ? project.todos.sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority])
                 : project.todos.sort((a, b) => priorityOrder[b.priority] - priorityOrder[a.priority]);
+        
         case 'status':
             return order === 'asc'
                 ? project.todos.sort((a, b) => statusOrder[a.status] - statusOrder[b.status])
                 : project.todos.sort((a, b) => statusOrder[b.status] - statusOrder[a.status]);
+        
         case 'title':
             return order === 'asc'
                 ? project.todos.sort((a, b) => a.title.localeCompare(b.title))
                 : project.todos.sort((a, b) => b.title.localeCompare(a.title));
+        
         default:
+            console.log(`Unknown sort option: ${sortBy}`);
             return project.todos;
     }
 }
+
 
 // Move todo between projects
 export function moveTodoToProject(todoTitle, fromProjectId, toProjectId) {

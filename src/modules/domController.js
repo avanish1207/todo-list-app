@@ -1,5 +1,5 @@
 import { defaultProject, createProject, projects, displayProjects } from './project.js';
-import { newTodo, displayTodos, markComplete, deleteTodo } from './todoManager.js';
+import { newTodo, displayTodos, markComplete, deleteTodo, sortTodos } from './todoManager.js';
 
 export function displayDefaultProject(){
     const projectList=document.querySelector('.project-list');
@@ -23,6 +23,7 @@ export function displayProjectTasks(project){
     openDialogBtn.classList.add('openDialogBtn');
     openDialogBtn.textContent='Add new task';
     right.appendChild(openDialogBtn);
+    sortTasks(project);
     const dialog = document.getElementById('todoDialog');
     const cancelBtn = document.getElementById('cancelBtn');
     const newButton = document.getElementById('newButton');
@@ -42,7 +43,6 @@ export function displayProjectTasks(project){
         newTodo(project.id, title, description, dueDate, priority, status);
         dialog.close();
         document.querySelector('form').reset();
-        displayTodos(defaultProject.id);//console output test
         renderTodoList(project);
     });
 }
@@ -81,4 +81,64 @@ function createTodoElement(todo, project) {//creating HTML for one task
         renderTodoList(project);
     })
     return todoDiv;
+}
+
+function sortTasks(project){
+    const right=document.getElementById('right');
+    const formContainer = document.createElement('form');
+    
+    // Create the select dropdown for sorting options
+    const selectDropdown = document.createElement('select');
+    selectDropdown.id = 'sortingOptions'; // Set the id for the dropdown
+    
+    // Add the options to the dropdown
+    const options = [
+      { value: '', text: 'Select Option' },  // Default empty option
+      { value: 'title', text: 'Name' },      // Option for Name
+      { value: 'dueDate', text: 'Date' },    // Option for Date
+      { value: 'priority', text: 'Priority' },// Option for Priority
+      { value: 'status', text: 'Status' }    // Option for Status
+    ];
+    
+    options.forEach(optionData => {
+      const option = document.createElement('option');
+      option.value = optionData.value;
+      option.textContent = optionData.text;
+      selectDropdown.appendChild(option);
+    });
+    selectDropdown.addEventListener('change', function(event) {
+      const selectedOption = event.target.value;
+      console.log(`Selected option: ${selectedOption}`); // Output the selected value
+      if (selectedOption === '') {
+          // Don't sort, just display original order
+          renderTodoList(project);
+      } else {
+          // Sort and then display
+          const sortedTodos = sortTodos(project.id, selectedOption, 'asc');
+          // You'll need to modify renderTodoList to accept sorted todos
+          // or create a new function to render sorted todos
+          renderSortedTodos(project, sortedTodos);
+      }
+    });
+    
+    // Append the dropdown to the form
+    formContainer.appendChild(selectDropdown);
+    right.appendChild(formContainer);
+}
+
+function renderSortedTodos(project, sortedTodos) {
+    const leftContainer = document.getElementById('left');
+    leftContainer.innerHTML = ''; // Clear previous todos
+    
+    // Create a container for the todo list
+    const todoListContainer = document.createElement('div');
+    todoListContainer.classList.add('todo-list');
+    
+    // Loop through the sorted todos array instead of project.todos
+    sortedTodos.forEach(todo => {
+        const todoItem = createTodoElement(todo, project);
+        todoListContainer.appendChild(todoItem);
+    });
+    
+    leftContainer.appendChild(todoListContainer);
 }
