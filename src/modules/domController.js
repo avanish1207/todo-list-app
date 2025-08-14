@@ -1,144 +1,227 @@
-import { defaultProject, createProject, projects, displayProjects } from './project.js';
-import { newTodo, displayTodos, markComplete, deleteTodo, sortTodos } from './todoManager.js';
+import { defaultProject, createProject, projects } from './project.js';
+import { newTodo, deleteTodo, sortTodos } from './todoManager.js';
 
-export function displayDefaultProject(){
-    const projectList=document.querySelector('.project-list');
-    const defaultProj=document.createElement('div');
-    defaultProj.classList.add('defaultProj');
-    defaultProj.textContent=defaultProject.name;
-    projectList.appendChild(defaultProj);
-    defaultProj.addEventListener("click", ()=> {
-        displayProjectTasks(defaultProject);
+let currentProject = defaultProject;
+
+// Initialize the app
+export function initializeApp() {
+    setupProjectCreation();
+    displayProject(defaultProject);
+    setupDefaultProjectClick();
+}
+
+// Set up default project click handler
+function setupDefaultProjectClick() {
+    const defaultProjDiv = document.querySelector('.defaultProj');
+    defaultProjDiv.addEventListener('click', () => {
+        displayProject(defaultProject);
     });
 }
 
-export function displayProjectTasks(project){
-    const right=document.getElementById('right');
-    right.innerHTML='';
-    const actionsHeading=document.createElement('div');
-    actionsHeading.classList.add('actionsHeading');
-    actionsHeading.textContent=`Actions for Project ${project.name}`;
-    right.appendChild(actionsHeading);
-    const openDialogBtn=document.createElement('button');
-    openDialogBtn.classList.add('openDialogBtn');
-    openDialogBtn.textContent='Add new task';
-    right.appendChild(openDialogBtn);
-    sortTasks(project);
+// Set up project creation functionality
+function setupProjectCreation() {
+    const addProjectBtn = document.getElementById('add-project');
+    const newProjDialog = document.getElementById('newProj');
+    const newProjCancelBtn = document.getElementById('newProjCancel');
+    const newProjBtn = document.getElementById('newProjBtn');
+
+    addProjectBtn.addEventListener('click', () => {
+        newProjDialog.showModal();
+    });
+
+    newProjCancelBtn.addEventListener('click', () => {
+        newProjDialog.close();
+    });
+
+    newProjBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('projName').value.trim();
+        
+        if (name) {
+            const newProject = createProject(name);
+            addProjectToSidebar(newProject);
+            displayProject(newProject);
+            
+            newProjDialog.close();
+            document.querySelector('#newProj form').reset();
+        }
+    });
+}
+
+// Add new project to sidebar
+function addProjectToSidebar(project) {
+    const projectList = document.querySelector('.project-list');
+    const projectDiv = document.createElement('div');
+    projectDiv.classList.add('project-item');
+    projectDiv.textContent = project.name;
+    
+    projectDiv.addEventListener('click', () => {
+        displayProject(project);
+    });
+    
+    projectList.appendChild(projectDiv);
+}
+
+// Main function to display a project
+export function displayProject(project) {
+    currentProject = project;
+    clearContent();
+    setupRightPanel(project);
+    renderTodos(project);
+}
+
+// Clear all content areas
+function clearContent() {
+    document.getElementById('left').innerHTML = '';
+    document.getElementById('right').innerHTML = '';
+}
+
+// Set up the right panel with controls
+function setupRightPanel(project) {
+    const right = document.getElementById('right');
+    
+    // Project heading
+    const heading = document.createElement('div');
+    heading.classList.add('actions-heading');
+    heading.textContent = `Actions for ${project.name}`;
+    right.appendChild(heading);
+    
+    // Add task button
+    const addTaskBtn = document.createElement('button');
+    addTaskBtn.textContent = 'Add New Task';
+    addTaskBtn.addEventListener('click', () => openTodoDialog());
+    right.appendChild(addTaskBtn);
+    
+    // Sort dropdown
+    createSortDropdown(project);
+    
+    // Set up todo dialog for this project
+    setupTodoDialog(project);
+}
+
+// Create sorting dropdown
+function createSortDropdown(project) {
+    const right = document.getElementById('right');
+    const sortContainer = document.createElement('div');
+    sortContainer.classList.add('sort-container');
+    
+    const sortDropdown = document.createElement('select');
+    sortDropdown.innerHTML = `
+        <option value="">Sort by...</option>
+        <option value="title">Name</option>
+        <option value="dueDate">Date</option>
+        <option value="priority">Priority</option>
+        <option value="status">Status</option>
+    `;
+    
+    sortDropdown.addEventListener('change', (e) => {
+        const sortBy = e.target.value;
+        if (sortBy === '') {
+            renderTodos(project);
+        } else {
+            const sortedTodos = sortTodos(project.id, sortBy, 'asc');
+            renderSortedTodos(project, sortedTodos);
+        }
+    });
+    
+    sortContainer.appendChild(sortDropdown);
+    right.appendChild(sortContainer);
+}
+
+// Open todo dialog
+function openTodoDialog() {
+    const dialog = document.getElementById('todoDialog');
+    dialog.showModal();
+}
+
+// Set up todo dialog functionality
+function setupTodoDialog(project) {
     const dialog = document.getElementById('todoDialog');
     const cancelBtn = document.getElementById('cancelBtn');
     const newButton = document.getElementById('newButton');
-    openDialogBtn.addEventListener("click", ()=>{
-        dialog.showModal();
-    })
-    cancelBtn.addEventListener("click", ()=>{
+    const form = dialog.querySelector('form');
+    
+    // Remove existing listeners to prevent duplicates
+    const newCancelBtn = cancelBtn.cloneNode(true);
+    const newSubmitBtn = newButton.cloneNode(true);
+    cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
+    newButton.parentNode.replaceChild(newSubmitBtn, newButton);
+    
+    // Add fresh event listeners
+    newCancelBtn.addEventListener('click', () => {
         dialog.close();
-    })
-    newButton.addEventListener("click", (e)=>{
+        form.reset();
+    });
+    
+    newSubmitBtn.addEventListener('click', (e) => {
         e.preventDefault();
-        const title = document.getElementById('title').value;
-        const description = document.getElementById('description').value;
+        
+        const title = document.getElementById('title').value.trim();
+        const description = document.getElementById('description').value.trim();
         const dueDate = document.getElementById('dueDate').value;
         const priority = document.getElementById('priority').value;
         const status = document.getElementById('status').value;
-        newTodo(project.id, title, description, dueDate, priority, status);
-        dialog.close();
-        document.querySelector('form').reset();
-        renderTodoList(project);
+        
+        if (title && dueDate && priority && status) {
+            newTodo(project.id, title, description, dueDate, priority, status);
+            dialog.close();
+            form.reset();
+            renderTodos(project);
+        }
     });
 }
 
-function renderTodoList(project){
-    const leftContainer=document.getElementById('left');
-    leftContainer.innerHTML='';
-
-    const todoListContainer=document.createElement('div');
-    todoListContainer.classList.add('todo-list');
+// Render todos for current project
+function renderTodos(project) {
+    const left = document.getElementById('left');
+    left.innerHTML = '';
+    
+    if (project.todos.length === 0) {
+        left.innerHTML = '<p>No tasks yet. Add your first task!</p>';
+        return;
+    }
+    
     project.todos.forEach(todo => {
-        const todoItem=createTodoElement(todo, project);
-        todoListContainer.appendChild(todoItem);//creating HTML for multiple tasks
+        const todoElement = createTodoElement(todo, project);
+        left.appendChild(todoElement);
     });
-    leftContainer.appendChild(todoListContainer);
 }
 
-function createTodoElement(todo, project) {//creating HTML for one task
+// Render sorted todos
+function renderSortedTodos(project, sortedTodos) {
+    const left = document.getElementById('left');
+    left.innerHTML = '';
+    
+    if (sortedTodos.length === 0) {
+        left.innerHTML = '<p>No tasks yet. Add your first task!</p>';
+        return;
+    }
+    
+    sortedTodos.forEach(todo => {
+        const todoElement = createTodoElement(todo, project);
+        left.appendChild(todoElement);
+    });
+}
+
+// Create individual todo element
+function createTodoElement(todo, project) {
     const todoDiv = document.createElement('div');
-    todoDiv.classList.add('todo-item');
+    todoDiv.classList.add('todo-item', `priority-${todo.priority}`);
     
-    // Add priority class for styling
-    todoDiv.classList.add(`priority-${todo.priority}`);
-    
-    // Basic structure - (i might modify later)
     todoDiv.innerHTML = `
         <h3>${todo.title}</h3>
         <p>Due: ${todo.dueDate}</p>
         <span class="priority">Priority: ${todo.priority}</span>
         <span class="status">${todo.status}</span>
-        <button class="delete-todo-btn">Delete</button>
+        <button class="delete-btn">Delete</button>
     `;
-    const deleteButton=todoDiv.querySelector('.delete-todo-btn');
-    deleteButton.addEventListener("click", ()=>{
-        deleteTodo(project.id, todo.title);
-        renderTodoList(project);
-    })
+    
+    const deleteBtn = todoDiv.querySelector('.delete-btn');
+    deleteBtn.addEventListener('click', () => {
+        if (deleteTodo(project.id, todo.title)) {
+            renderTodos(project);
+        }
+    });
+    
     return todoDiv;
-}
-
-function sortTasks(project){
-    const right=document.getElementById('right');
-    const formContainer = document.createElement('form');
-    
-    // Create the select dropdown for sorting options
-    const selectDropdown = document.createElement('select');
-    selectDropdown.id = 'sortingOptions'; // Set the id for the dropdown
-    
-    // Add the options to the dropdown
-    const options = [
-      { value: '', text: 'Select Option' },  // Default empty option
-      { value: 'title', text: 'Name' },      // Option for Name
-      { value: 'dueDate', text: 'Date' },    // Option for Date
-      { value: 'priority', text: 'Priority' },// Option for Priority
-      { value: 'status', text: 'Status' }    // Option for Status
-    ];
-    
-    options.forEach(optionData => {
-      const option = document.createElement('option');
-      option.value = optionData.value;
-      option.textContent = optionData.text;
-      selectDropdown.appendChild(option);
-    });
-    selectDropdown.addEventListener('change', function(event) {
-      const selectedOption = event.target.value;
-      console.log(`Selected option: ${selectedOption}`); // Output the selected value
-      if (selectedOption === '') {
-          // Don't sort, just display original order
-          renderTodoList(project);
-      } else {
-          // Sort and then display
-          const sortedTodos = sortTodos(project.id, selectedOption, 'asc');
-          // You'll need to modify renderTodoList to accept sorted todos
-          // or create a new function to render sorted todos
-          renderSortedTodos(project, sortedTodos);
-      }
-    });
-    
-    // Append the dropdown to the form
-    formContainer.appendChild(selectDropdown);
-    right.appendChild(formContainer);
-}
-
-function renderSortedTodos(project, sortedTodos) {
-    const leftContainer = document.getElementById('left');
-    leftContainer.innerHTML = ''; // Clear previous todos
-    
-    // Create a container for the todo list
-    const todoListContainer = document.createElement('div');
-    todoListContainer.classList.add('todo-list');
-    
-    // Loop through the sorted todos array instead of project.todos
-    sortedTodos.forEach(todo => {
-        const todoItem = createTodoElement(todo, project);
-        todoListContainer.appendChild(todoItem);
-    });
-    
-    leftContainer.appendChild(todoListContainer);
 }
